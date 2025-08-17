@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Birthday Reminder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  </head>
+  <body
+    class="bg-gradient-to-r from-purple-500 to-pink-500 min-h-screen flex items-center justify-center"
+  >
+    <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-lg">
+      <h1 class="text-3xl font-bold text-center text-purple-700 mb-6">
+        🎂 Birthday Reminder
+      </h1>
+
+      <form method="POST" class="flex flex-col gap-4">
+        <label class="font-semibold">Enter Name (optional):</label>
+        <input
+          type="text"
+          name="name"
+          placeholder="Your name"
+          class="p-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+        />
+
+        <label class="font-semibold">Enter Date of Birth:</label>
+        <input
+          type="date"
+          name="dob"
+          class="p-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+          required
+        />
+
+        <button
+          type="submit"
+          class="bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg shadow-md"
+        >
+          Calculate
+        </button>
+      </form>
+
+      {% if details %}
+      <div class="mt-8 space-y-4">
+        {% if details.name %}
+        <p class="text-xl font-bold text-purple-700">
+          👋 Hello, {{ details.name }}!
+        </p>
+        {% endif %}
+
+        <p class="text-lg">
+          🎉 You are
+          <span class="font-bold text-purple-600">{{ details.age_years }}</span>
+          years old
+        </p>
+
+        <p id="live-age" class="text-md text-gray-700">
+          Calculating your exact age...
+        </p>
+
+        <!-- <p class="text-blue-600">
+          ⏳ Next Birthday in
+          <span class="font-bold">{{ details.days_left }}</span> days, {{
+          details.hours_left }}h {{ details.minutes_left }}m {{
+          details.seconds_left }}s
+        </p> -->
+        <p id="countdown" class="text-blue-600">
+          ⏳ Next Birthday in
+          <span class="font-bold">{{ details.days_left }}</span> days, {{
+          details.hours_left }}h {{ details.minutes_left }}m {{
+          details.seconds_left }}s
+        </p>
+
+        <!-- Progress Bar -->
+        <div
+          class="w-full bg-gray-200 rounded-full h-6 shadow-inner overflow-hidden"
+        >
+          <div
+            id="progress-bar"
+            class="bg-gradient-to-r from-pink-500 to-purple-600 h-6 text-xs flex items-center justify-center text-white font-bold transition-all duration-1000 ease-in-out"
+            data-progress="{{ details.progress }}"
+          >
+            {{ details.progress }}%
+          </div>
+        </div>
+
+        {% if details.is_birthday %}
+        <p class="text-center text-2xl font-bold text-pink-600">
+          🎊 Happy Birthday! 🎉
+        </p>
+        <script>
+          for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+              confetti({
+                particleCount: 200,
+                spread: 70,
+                origin: { y: 0.6 },
+              });
+            }, i * 500);
+          }
+        </script>
+        {% endif %}
+      </div>
+
+      <!-- JS for Live Age Update -->
+      <script>
+        const dob = new Date("{{ details.dob }}T00:00:00");
+
+        function updateUI() {
+          const now = new Date();
+
+          // --- Age ---
+          let diffMs = now - dob;
+
+          let totalSeconds = Math.round(diffMs / 1000);
+          let days = Math.floor(totalSeconds / (60 * 60 * 24));
+          let hours = Math.floor(totalSeconds / (60 * 60));
+          let minutes = Math.floor(totalSeconds / 60);
+          let seconds = totalSeconds;
+
+          document.getElementById(
+            "live-age"
+          ).textContent = `That’s ${days.toLocaleString()} days, ${hours.toLocaleString()} hours, ${minutes.toLocaleString()} minutes, ${seconds.toLocaleString()} seconds old!`;
+
+          // --- Next Birthday ---
+          let nextBirthday = new Date(
+            now.getFullYear(),
+            dob.getMonth(),
+            dob.getDate()
+          );
+          if (nextBirthday < now) {
+            nextBirthday.setFullYear(now.getFullYear() + 1);
+          }
+
+          let remainingMs = nextBirthday - now;
+          let remSeconds = Math.round(remainingMs / 1000);
+          let rDays = Math.floor(remSeconds / (60 * 60 * 24));
+          let rHours = Math.floor((remSeconds / (60 * 60)) % 24);
+          let rMinutes = Math.floor((remSeconds / 60) % 60);
+          let rSeconds = remSeconds % 60;
+
+          document.getElementById(
+            "countdown"
+          ).textContent = `⏳ Next Birthday in ${rDays} days, ${rHours}h ${rMinutes}m ${rSeconds}s`;
+
+          // --- Progress Bar ---
+          const lastBirthday = new Date(
+            nextBirthday.getFullYear() - 1,
+            dob.getMonth(),
+            dob.getDate()
+          );
+          const totalYearSec = Math.round((nextBirthday - lastBirthday) / 1000);
+          const elapsedSec = Math.round((now - lastBirthday) / 1000);
+          const progress = (elapsedSec / totalYearSec) * 100;
+
+          const bar = document.getElementById("progress-bar");
+          bar.style.width = progress.toFixed(6) + "%";
+          bar.textContent = progress.toFixed(6) + "%";
+
+          // schedule next tick aligned with system clock
+          const msToNextSecond = 1000 - now.getMilliseconds();
+          setTimeout(updateUI, msToNextSecond);
+        }
+
+        updateUI();
+      </script>
+
+      {% endif %}
+    </div>
+  </body>
+</html>
